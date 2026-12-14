@@ -1,4 +1,27 @@
-# Schaaktrainer – stap 0 (technische proef)
+# Schaaktrainer
+
+## Fase 1 · v0.2 – puzzelrating en opslag
+
+Nieuw:
+- **Puzzelrating** (Glicko, zoals Lichess). Start op 800 als "voorlopig" en zoekt in de eerste
+  ±20 puzzels snel je niveau. Fout, Hint of Toon zet = niet in één keer goed.
+- **Puzzels op niveau:** de app kiest puzzels ±100 onder je rating (dan los je er ongeveer 2 van de 3 op)
+  en geeft geen puzzel twee keer.
+- **Opslag op het toestel** als logboek van pogingen, met Exporteer/Importeer (reservekopie of
+  overzetten naar een ander toestel) onder *Opslag en techniek*.
+- **Meer puzzels:** de Action kiest nu ±4000 puzzels (rating 400–2000).
+
+Bijwerken:
+1. Upload de gewijzigde en nieuwe bestanden naar de repository (zelfde mappen):
+   `index.html`, `css/app.css`, `js/app.js`, `js/opslag.js`, `js/rating.js`, `js/kiezen.js`,
+   `tools/maak_puzzels.py`, `README.md`.
+2. Draai de Action opnieuw: *Actions* > *Puzzels bijwerken* > *Run workflow*.
+3. Let op de iPhone: Safari en de app op je beginscherm hebben **elk hun eigen opslag**.
+   Train op de iPhone dus altijd via de app op je beginscherm.
+
+---
+
+# Stap 0 (technische proef)
 
 Een eigen schaaktrainer als webapp: puzzels, Stockfish op je toestel, en een test of Chess.com bereikbaar is.
 Draait gratis op GitHub Pages en heeft geen Claude of Pro nodig.
@@ -37,6 +60,9 @@ Na een wijziging kan het tot ±10 minuten duren voordat je telefoon de nieuwe ve
 |---|---|
 | `index.html`, `css/app.css` | Pagina en uiterlijk |
 | `js/app.js` | Puzzellogica, tests |
+| `js/opslag.js` | Logboek van pogingen op het toestel, export/import |
+| `js/rating.js` | Puzzelrating (Glicko-1) |
+| `js/kiezen.js` | Kiest de volgende puzzel rond je rating |
 | `js/engine.js` | Praat met Stockfish |
 | `lib/` | Bibliotheken: chessground (bord), chess.js (regels), Stockfish 19 lite |
 | `data/puzzles.json` | Puzzels (wordt door de Action gevuld) |

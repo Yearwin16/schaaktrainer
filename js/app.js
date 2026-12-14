@@ -1,8 +1,11 @@
 import { Chessground } from '../lib/chessground.min.js';
 import { Chess } from '../lib/chess.js';
 import { Engine } from './engine.js';
+import { Opslag } from './opslag.js';
+import { berekenStand, verwerk, isVoorlopig } from './rating.js';
+import { kiesPuzzel } from './kiezen.js';
 
-const VERSIE = 'stap 0 · v0.1';
+const VERSIE = 'fase 1 · v0.2';
 
 // Puzzelthema's van Lichess in begrijpelijk Nederlands (laag 2 van de uitleg).
 const THEMAS = {
@@ -25,10 +28,10 @@ const ALGEMEEN = new Set(['short', 'long', 'veryLong', 'oneMove', 'crushing', 'a
 
 const $ = (id) => document.getElementById(id);
 const engine = new Engine();
+const opslag = new Opslag();
+let stand = berekenStand(opslag.pogingen);   // puzzelrating, berekend uit het logboek
 
 let puzzels = [];
-let volgorde = [];
-let positie = 0;
 let p = null;          // huidige puzzel
 let game = null;       // chess.js-partij
 let oplossing = [];    // UCI-zetten
@@ -36,6 +39,8 @@ let stap = 0;          // index in oplossing van de volgende zet van de speler
 let spelerKleur = 'white';
 let fouten = 0;
 let klaar = false;
+let vastgelegd = false; // uitkomst van deze puzzel al in het logboek?
+let startTijd = 0;      // moment waarop je mocht zetten
 let sessie = { goed: 0, totaal: 0 };
 let vorigeZet;         // laatst gespeelde zet, voor de markering
 
@@ -95,21 +100,35 @@ function toonThemas(zichtbaar) {
   $('themas').textContent = zichtbaar ? themaTekst() : '';
 }
 
-function schud(n) {
-  const a = [...Array(n).keys()];
-  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
+// ---------- Rating en logboek ----------
+function toonRating() {
+  $('rating').textContent = Math.round(stand.r);
+  $('rating-label').textContent = isVoorlopig(stand) ? 'Puzzelrating (voorlopig)' : 'Puzzelrating';
+  toonOpslag();
+}
+
+// Legt de uitkomst één keer vast: bij de eerste fout/hint als 'niet in één keer', anders bij het oplossen.
+function legVast(ok) {
+  if (vastgelegd || !p) return;
+  vastgelegd = true;
+  const t = Date.now();
+  opslag.voegToe({ t, pz: p.id, pr: p.rating, ok, th: p.themes, ms: t - startTijd });
+  stand = verwerk(stand, p.rating, ok, t);
+  sessie.totaal++;
+  if (ok) sessie.goed++;
+  $('sessie').textContent = `Deze sessie: ${sessie.goed} van ${sessie.totaal} in één keer goed`;
+  toonRating();
 }
 
 function laadPuzzel() {
   if (!puzzels.length) return;
-  if (positie >= volgorde.length) { volgorde = schud(puzzels.length); positie = 0; }
-  p = puzzels[volgorde[positie++]];
+  p = kiesPuzzel(puzzels, opslag.pogingen, stand.r, p && p.id);
   game = new Chess(p.fen);
   oplossing = p.moves.split(' ');
   stap = 1;
   fouten = 0;
   klaar = false;
+  vastgelegd = false;
   // De eerste zet in een Lichess-puzzel is van de tegenstander; jij speelt de andere kleur.
   spelerKleur = kleurAanZet(game) === 'white' ? 'black' : 'white';
   cg.setAutoShapes([]);
@@ -124,6 +143,7 @@ function laadPuzzel() {
   setTimeout(() => {
     const z = speelUci(oplossing[0]);
     tekenBord({ lastMove: [z.from, z.to], magZetten: true });
+    startTijd = Date.now();
     melding(`Jij speelt ${spelerKleur === 'white' ? 'wit' : 'zwart'}. Vind de beste zet.`);
   }, 700);
 }
@@ -145,6 +165,7 @@ function zetVanSpeler(orig, dest) {
   if (!goed) {
     game.undo();
     fouten++;
+    legVast(false);
     tekenBord({ magZetten: true });
     melding('Dat is niet de sterkste zet. Kijk nog eens: wat wordt er aangevallen?', 'fout');
     toonThemas(true);
@@ -165,13 +186,11 @@ function zetVanSpeler(orig, dest) {
 
 function opgelost() {
   klaar = true;
-  sessie.totaal++;
-  if (fouten === 0) sessie.goed++;
+  legVast(fouten === 0);
   toonThemas(true);
   $('knop-hint').disabled = true;
   $('knop-toon').disabled = true;
   melding(fouten === 0 ? 'Opgelost in één keer. ✓' : 'Opgelost – goed doorgezet.', 'goed');
-  $('sessie').textContent = `Deze sessie: ${sessie.goed} van ${sessie.totaal} in één keer goed`;
 }
 
 function pijl(uci, brush = 'green') {
@@ -181,6 +200,7 @@ function pijl(uci, brush = 'green') {
 $('knop-hint').addEventListener('click', () => {
   if (klaar || !oplossing[stap]) return;
   fouten++;
+  legVast(false);
   cg.setAutoShapes([{ orig: oplossing[stap].slice(0, 2), brush: 'green' }]);
   toonThemas(true);
   melding('Hint: dit stuk speelt de sleutelrol.');
@@ -189,6 +209,7 @@ $('knop-hint').addEventListener('click', () => {
 $('knop-toon').addEventListener('click', () => {
   if (klaar || !oplossing[stap]) return;
   fouten++;
+  legVast(false);
   pijl(oplossing[stap]);
   toonThemas(true);
   melding('De pijl laat de beste zet zien. Speel hem zelf op het bord.');
@@ -253,7 +274,52 @@ $('knop-cc').addEventListener('click', async () => {
   }
 });
 
+// ---------- Opslag: overzicht, export en import ----------
+function toonOpslag() {
+  const n = opslag.pogingen.length;
+  $('opslag-uit').textContent = opslag.werkt
+    ? `${n} poging${n === 1 ? '' : 'en'} opgeslagen op dit toestel.`
+    : 'Let op: opslaan lukt niet in deze browser (privémodus?). Je voortgang gaat verloren.';
+}
+
+$('knop-export').addEventListener('click', async () => {
+  const tekst = opslag.exporteer();
+  $('opslag-tekst').value = tekst;
+  try {
+    await navigator.clipboard.writeText(tekst);
+    $('opslag-melding').textContent = 'Gekopieerd. Plak het ergens veilig (bijv. Notities) of op je andere toestel.';
+  } catch {
+    $('opslag-tekst').select();
+    $('opslag-melding').textContent = 'Kopiëren lukte niet automatisch: selecteer de tekst hierboven en kopieer hem zelf.';
+  }
+});
+
+$('knop-import').addEventListener('click', () => {
+  const tekst = $('opslag-tekst').value.trim();
+  if (!tekst) { $('opslag-melding').textContent = 'Plak eerst een export in het tekstvak.'; return; }
+  try {
+    const nieuw = opslag.importeer(tekst);
+    stand = berekenStand(opslag.pogingen);
+    toonRating();
+    $('opslag-tekst').value = '';
+    $('opslag-melding').textContent = `${nieuw} nieuwe poging${nieuw === 1 ? '' : 'en'} toegevoegd. Dubbele zijn overgeslagen.`;
+  } catch (e) {
+    $('opslag-melding').textContent = e.message;
+  }
+});
+
+$('knop-wis').addEventListener('click', () => {
+  if (!confirm('Alle opgeslagen pogingen op dit toestel wissen? Je rating begint dan opnieuw. Maak eerst een export als je twijfelt.')) return;
+  opslag.wis();
+  stand = berekenStand(opslag.pogingen);
+  sessie = { goed: 0, totaal: 0 };
+  $('sessie').textContent = '';
+  toonRating();
+  $('opslag-melding').textContent = 'Gewist.';
+});
+
 // ---------- Start ----------
+toonRating();
 $('versie').textContent = VERSIE;
 $('modus').textContent = (window.navigator.standalone || matchMedia('(display-mode: standalone)').matches)
   ? 'Geopend vanaf beginscherm ✓' : 'Geopend in de browser';
@@ -262,8 +328,7 @@ fetch('data/puzzles.json', { cache: 'no-cache' })
   .then((r) => r.json())
   .then((data) => {
     puzzels = data;
-    $('aantal').textContent = `${puzzels.length} puzzels geladen`;
-    volgorde = schud(puzzels.length);
+    $('aantal').textContent = `${puzzels.length} puzzels beschikbaar`;
     laadPuzzel();
   })
   .catch((e) => melding('Puzzels laden mislukt: ' + e.message, 'fout'));

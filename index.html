@@ -19,7 +19,10 @@
 <body>
   <header>
     <h1>Schaaktrainer</h1>
-    <span id="aantal" class="klein"></span>
+    <div class="rating-blok">
+      <span id="rating-label" class="klein">Puzzelrating</span>
+      <strong id="rating">–</strong>
+    </div>
   </header>
 
   <main>
@@ -36,8 +39,23 @@
       <p id="sessie" class="klein"></p>
     </section>
 
-    <section class="proef">
-      <h2>Technische proef</h2>
+    <details class="proef">
+      <summary>Opslag en techniek</summary>
+
+      <div class="proef-item">
+        <h3>Opslag</h3>
+        <p id="opslag-uit" class="uit"></p>
+        <p class="klein">Je voortgang staat alleen op dit toestel. Let op: Safari en de app op je beginscherm
+          hebben elk hun eigen opslag. Gebruik op de iPhone dus steeds de app op je beginscherm.
+          Met exporteren maak je een reservekopie of zet je je voortgang over naar een ander toestel.</p>
+        <textarea id="opslag-tekst" rows="3" placeholder="Hier verschijnt je export, of plak hier een export om te importeren." spellcheck="false"></textarea>
+        <div class="rij">
+          <button id="knop-export" class="tweede">Exporteer</button>
+          <button id="knop-import" class="tweede">Importeer</button>
+          <button id="knop-wis" class="tweede gevaar">Wis</button>
+        </div>
+        <p id="opslag-melding" class="uit"></p>
+      </div>
 
       <div class="proef-item">
         <h3>Stockfish</h3>
@@ -56,8 +74,8 @@
         <p id="cc-uit" class="uit"></p>
       </div>
 
-      <p class="klein"><span id="modus"></span> · <span id="versie"></span></p>
-    </section>
+      <p class="klein"><span id="aantal"></span> · <span id="modus"></span> · <span id="versie"></span></p>
+    </details>
   </main>
 
   <script type="module" src="js/app.js"></script>
