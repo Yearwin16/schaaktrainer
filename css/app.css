@@ -1,0 +1,133 @@
+/* Donker thema en groen bord in de geest van Chess.com – eigen kleuren, geen overgenomen afbeeldingen. */
+:root {
+  --achtergrond: #302e2b;
+  --paneel: #262421;
+  --tekst: #f0efed;
+  --zacht: #a8a6a3;
+  --accent: #81b64c;
+  --accent-donker: #5d8a32;
+  --fout: #e0815e;
+  --licht: #ebecd0;
+  --donker: #739552;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--achtergrond);
+  color: var(--tekst);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 14px 4px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+h1 { font-size: 1.25rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 10px; }
+h3 { font-size: 0.95rem; margin: 0 0 2px; }
+
+main { max-width: 640px; margin: 0 auto; padding: 0 10px 30px; }
+
+.klein { color: var(--zacht); font-size: 0.85rem; }
+
+.bord-blok #info { margin: 4px 4px 6px; }
+
+/* Het bord: vierkant, zo breed als het scherm toelaat. */
+.bord-houder {
+  width: 100%;
+  max-width: calc(100vh - 230px);   /* op pc: knoppen blijven in beeld */
+  max-width: calc(100svh - 230px);
+  min-width: 280px;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  touch-action: none;
+}
+#bord { width: 100%; height: 100%; }
+
+.cg-wrap cg-board {
+  /* 8x8-schaakbord met één CSS-verloop: linksboven licht, a1 donker. */
+  background: repeating-conic-gradient(var(--donker) 0 25%, var(--licht) 0 50%) 0 0 / 25% 25%;
+  border-radius: 4px;
+}
+.cg-wrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+cg-board square.last-move { background-color: rgba(255, 255, 51, 0.45); }
+cg-board square.selected { background-color: rgba(255, 255, 51, 0.6); }
+cg-board square.move-dest {
+  background: radial-gradient(rgba(0, 0, 0, 0.18) 22%, transparent 23%);
+}
+cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 79%, rgba(0, 0, 0, 0.18) 80%);
+}
+cg-board square.check {
+  background: radial-gradient(ellipse at center, rgba(235, 60, 40, 0.9) 0%, rgba(235, 60, 40, 0.4) 40%, transparent 75%);
+}
+
+/* Coördinaten in het bord, in de tegenovergestelde kleur van hun veld. */
+.cg-wrap coords { font-size: 11px; font-weight: 700; opacity: 1; font-family: inherit; }
+.cg-wrap coords.ranks { left: 3px; top: 0; height: 100%; }
+.cg-wrap coords.ranks coord { transform: none; padding-top: 2px; }
+.cg-wrap coords.files { left: 0; bottom: 0; width: 100%; height: auto; text-transform: lowercase; text-align: right; }
+.cg-wrap coords.files coord { padding-right: 3px; }
+.cg-wrap coords:not(.black) coord:nth-child(odd),
+.cg-wrap coords.black coord:nth-child(even) { color: var(--licht); }
+.cg-wrap coords:not(.black) coord:nth-child(even),
+.cg-wrap coords.black coord:nth-child(odd) { color: var(--donker); }
+
+.melding { min-height: 1.4em; margin: 12px 4px 2px; font-size: 1rem; }
+.melding.goed { color: var(--accent); }
+.melding.fout { color: var(--fout); }
+.themas { min-height: 1.2em; margin: 0 4px 10px; color: var(--zacht); font-size: 0.9rem; }
+
+.knoppen { display: flex; gap: 8px; }
+.knoppen button { flex: 1; }
+
+button {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--accent-donker);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-donker); }
+button:disabled { opacity: 0.45; }
+button.tweede { background: #45423e; box-shadow: 0 4px 0 #2b2926; }
+button.tweede:active { box-shadow: 0 2px 0 #2b2926; }
+
+.proef { margin-top: 26px; background: var(--paneel); border-radius: 10px; padding: 14px; }
+.proef-item { padding: 10px 0 12px; border-top: 1px solid #3a3835; }
+.proef-item p { margin: 2px 0 8px; }
+.uit { font-size: 0.9rem; min-height: 1.2em; word-break: break-word; }
+
+.rij { display: flex; gap: 8px; }
+input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px; /* voorkomt inzoomen op iPhone */
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #4a4744;
+  background: #1f1e1c;
+  color: var(--tekst);
+}
+
+/* Op een breed scherm (pc) mag het bord groter. */
+@media (min-width: 900px) {
+  main, header { max-width: 720px; }
+}
